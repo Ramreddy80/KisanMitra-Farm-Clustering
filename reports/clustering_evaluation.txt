@@ -1,0 +1,122 @@
+================================================================================
+KISANMITRA - MEMBER 3: AGRICULTURAL CONDITION CLUSTERING EVALUATION REPORT
+================================================================================
+
+1. DATASET SUMMARY
+------------------
+Source: Kaggle Crop Recommendation Dataset (data/Crop_recommendation.csv)
+Total Samples: 2,200
+Total Columns: 8 (7 numeric soil/weather features + 1 crop label excluded from clustering)
+Selected Features: N, P, K, temperature, humidity, ph, rainfall
+Missing Values: 0 across all columns (median imputation safeguard also included)
+Duplicate Rows: 0
+
+Important Scope Note:
+The dataset does NOT contain farm identifiers, farmer IDs, or geographic region
+metadata. All clusters represent measured soil-and-weather condition profiles
+only, not individual farms or geographic regions.
+
+2. FEATURE SUMMARY STATISTICS (RAW)
+-----------------------------------
+Feature       |    Mean |     Std |     Min |  Median |     Max
+--------------+---------+---------+---------+---------+--------
+N             |   50.55 |   36.92 |    0.00 |   37.00 |  140.00
+P             |   53.36 |   32.99 |    5.00 |   51.00 |  145.00
+K             |   48.15 |   50.65 |    5.00 |   32.00 |  205.00
+temperature   |   25.62 |    5.06 |    8.83 |   25.60 |   43.68
+humidity      |   71.48 |   22.26 |   14.26 |   80.47 |   99.98
+ph            |    6.47 |    0.77 |    3.50 |    6.43 |    9.94
+rainfall      |  103.46 |   54.96 |   20.21 |   94.87 |  298.56
+
+3. PREPROCESSING & CLUSTERING PIPELINE
+--------------------------------------
+- Missing value handling: SimpleImputer(strategy="median")
+- Feature scaling: StandardScaler() (zero mean, unit variance)
+- Clustering algorithm: KMeans(random_state=42, n_init=20)
+
+4. K-MEANS MODEL SELECTION (k = 2 to 10)
+----------------------------------------
+ k | Inertia (WCSS) | Silhouette Score | Davies-Bouldin | Calinski-Harabasz
+---+----------------+------------------+----------------+------------------
+ 2 |       11738.01 |           0.4168 |         0.7968 |            685.73
+ 3 |        9489.46 |           0.2519 |         1.5086 |            684.20
+ 4 |        8105.86 |           0.2553 |         1.3866 |            658.70
+ 5 |        6856.21 |           0.2925 |         1.2803 |            683.82
+ 6 |        6045.09 |           0.3044 |         1.1947 |            679.05
+ 7 |        5248.63 |           0.3333 |         1.1071 |            706.91  <-- SELECTED
+ 8 |        4842.08 |           0.3266 |         1.1342 |            682.79
+ 9 |        4472.45 |           0.3322 |         1.0939 |            669.16
+10 |        4110.15 |           0.3488 |         1.0569 |            668.39
+
+Selection Rationale (k = 7):
+- While k = 2 gives the highest raw silhouette score (0.4168), it only separates
+  extreme high-P/high-K records from all other observations, which is too coarse
+  for agricultural condition profiling.
+- Among meaningful multi-cluster solutions (k >= 3), k = 7 achieves a clear
+  local peak in Silhouette Score (0.3333), the highest Calinski-Harabasz Index
+  (706.91), a local minimum in Davies-Bouldin Index (1.1071), and lies at the
+  elbow bend where marginal WCSS reduction begins to flatten.
+
+5. PCA VISUALIZATION SUMMARY
+----------------------------
+- 2D PCA Explained Variance Ratio:
+  PC1: 27.59% (0.2759)
+  PC2: 18.48% (0.1848)
+  Total 2D Variance Explained: 46.07% (0.4607)
+- Saved Plots:
+  - reports/elbow_and_silhouette.png
+  - reports/pca_clusters.png
+  - reports/cluster_centroids_heatmap.png
+
+6. MEASURED CLUSTER PROFILES (k = 7)
+------------------------------------
+Cluster 0 (n = 430): Warm Low-Rainfall Neutral-pH Conditions
+  Averages: N=28.15, P=56.98, K=22.57, temperature=28.90 C, humidity=70.69%,
+            ph=7.11, rainfall=61.91 mm
+  Summary : Low N and K, moderate P, warm temperature, moderate-high humidity,
+            neutral-to-slightly-alkaline pH, lowest rainfall among clusters.
+
+Cluster 1 (n = 335): High-Rainfall Humid Nitrogen-Rich Conditions
+  Averages: N=78.59, P=44.60, K=38.53, temperature=25.99 C, humidity=77.21%,
+            ph=6.65, rainfall=195.38 mm
+  Summary : High N, moderate P and K, warm temperature, high humidity,
+            near-neutral pH, highest rainfall among all clusters.
+
+Cluster 2 (n = 524): High-Nitrogen Humid Moderate-Rainfall Conditions
+  Averages: N=99.20, P=42.06, K=38.06, temperature=25.66 C, humidity=80.03%,
+            ph=6.42, rainfall=71.17 mm
+  Summary : Highest N among clusters, moderate P and K, warm temperature,
+            high humidity, slightly acidic pH, low-to-moderate rainfall.
+
+Cluster 3 (n = 200): Very High Phosphorus-Potassium Humid Conditions
+  Averages: N=21.99, P=133.38, K=200.00, temperature=23.24 C, humidity=87.10%,
+            ph=5.98, rainfall=91.13 mm
+  Summary : Low N paired with very high P and K, mild-warm temperature,
+            very high humidity, moderately acidic pH, moderate rainfall.
+
+Cluster 4 (n = 291): Very Humid Low-NPK High-Moisture Conditions
+  Averages: N=20.05, P=17.92, K=27.77, temperature=23.66 C, humidity=92.29%,
+            ph=6.44, rainfall=131.46 mm
+  Summary : Lowest N and P, low K, mild-warm temperature, highest humidity
+            among clusters, slightly acidic pH, moderately high rainfall.
+
+Cluster 5 (n = 222): Cool Dry Low-Humidity Moderate-PK Conditions
+  Averages: N=29.52, P=67.62, K=47.04, temperature=19.53 C, humidity=22.07%,
+            ph=6.50, rainfall=96.50 mm
+  Summary : Low N, moderately high P, moderate K, coolest temperature and
+            lowest humidity among clusters, near-neutral pH, moderate rainfall.
+
+Cluster 6 (n = 198): Hot Acidic Moderate-Humidity Conditions
+  Averages: N=20.26, P=45.55, K=24.50, temperature=29.82 C, humidity=49.94%,
+            ph=5.42, rainfall=102.79 mm
+  Summary : Low N and K, moderate P, warmest temperature and most acidic pH
+            among clusters, moderate-low humidity, moderate rainfall.
+
+7. SAVED ARTIFACTS
+------------------
+- Notebook : notebooks/member3_clustering.ipynb
+- Module   : modules/farm_clustering.py (exposes predict_cluster(input_data))
+- Model    : models/cluster_model.pkl
+- Scaler   : models/cluster_scaler.pkl
+- Report   : reports/clustering_evaluation.txt
+================================================================================
